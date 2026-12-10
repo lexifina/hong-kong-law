@@ -17,8 +17,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TERMS = 'https://data.gov.hk/en/terms-and-conditions'
 DATASET = 'https://data.gov.hk/en-data/dataset/hk-doj-hkel-legislation-past'
-MODELS = ('Claude Sonnet 5.5 (model id `claude-sonnet-5-5`) wrote the first build (Cap. 383 and Cap. 486); Claude Opus 5.5 '
-          '(model id `claude-opus-5-5`) extended it to every Cap. in the bulk files')
+MODELS = ('an AI model wrote the first build (Cap. 383 and Cap. 486); an AI model '
+          ' extended it to every Cap. in the bulk files')
 
 
 def record_to(built: list[dict], today: str) -> str:
@@ -359,7 +359,7 @@ These choices were made when the tool was written, after looking at the data. Th
 
 ## What an AI model did
 
-This repository was built in **Claude Code**, Anthropic's coding tool: {MODELS}, working from briefs by the user at
+This repository was built with an AI coding tool: {MODELS}, working from briefs by the user at
 Lexifina: a private "git for law" repository for Hong Kong to the same standard as Lexifina's other corpora.
 
 The model:
