@@ -66,14 +66,14 @@ class Smoke:
 
     # 1
     def blame(self):
-        out = self.git('blame', '--line-porcelain', 'main', '--', 'cap-486/s-002.md')
+        out = self.git('blame', '--line-porcelain', 'main', '--', 'ordinances/cap-486/s-002.md')
         authors = {l[7:] for l in out.splitlines() if l.startswith('author ')}
         assert authors, 'no blame output'
         assert all(ok_author(a) for a in authors), f'unexpected authors {authors}'
         assert '32 of 2021' in authors, f'32 of 2021 not among the authors {authors}'
         assert '18 of 2012' in authors, f'18 of 2012 not among the authors {authors}'
         assert len(authors) >= 3, f'only {authors}'
-        return f'cap-486/s-002.md lines by {", ".join(sorted(authors))}'
+        return f'ordinances/cap-486/s-002.md lines by {", ".join(sorted(authors))}'
 
     # 2
     def on_date(self):
@@ -96,9 +96,10 @@ class Smoke:
     # 3
     def follow(self):
         checked = []
-        for path in ('cap-486/s-002.md', 'cap-486/s-014.md', 'cap-486/s-058.md'):
+        for path in ('ordinances/cap-486/s-002.md', 'ordinances/cap-486/s-014.md', 'ordinances/cap-486/s-058.md'):
             out = self.git('log', '--follow', '--format=%an%x09%(trailers:key=In-force,valueonly,separator=)', 'main', '--', path)
-            rows = [l.split('\t') for l in out.splitlines() if l]
+            # the 2026-12-17 layout move (by Lexifina) renamed the file and is no change to it
+            rows = [l.split('\t') for l in out.splitlines() if l and not l.startswith('Lexifina\t')]
             assert len(rows) >= 3, f'{path}: {len(rows)} commits'
             days = [d.strip() for _, d in rows]
             assert days == sorted(days, reverse=True), f'{path}: not in date order {days}'
@@ -126,12 +127,14 @@ class Smoke:
     def lexifina(self):
         rows = self.git('log', '--format=%H%x09%an%x09%ae%x09%cn', 'main').splitlines()
         by_lex = [r for r in rows if r.split('\t')[1] == 'Lexifina']
-        assert len(by_lex) == 1 and by_lex[0] == rows[0], f'{len(by_lex)} commits by Lexifina'
+        # the documentation commits at the tip (the docs, and from 2026-12-17 the layout move and its tools commit)
+        tip = next((i for i, r in enumerate(rows) if r.split('\t')[1] != 'Lexifina'), len(rows))
+        assert tip >= 1 and len(by_lex) == tip, f'{len(by_lex)} commits by Lexifina, {tip} at the tip'
         assert all(r.split('\t')[3] == 'Lexifina' for r in rows), 'a committer other than Lexifina'
-        authors = {r.split('\t')[1] for r in rows[1:]}
+        authors = {r.split('\t')[1] for r in rows[tip:]}
         assert all(ok_author(a) for a in authors), f'unexpected authors {[a for a in authors if not ok_author(a)]}'
-        assert all(r.split('\t')[2].endswith('.invalid') for r in rows[1:]), 'a law author address not ending .invalid'
-        return f'only the documentation commit {rows[0][:10]} is by Lexifina; {len(authors)} distinct authors'
+        assert all(r.split('\t')[2].endswith('.invalid') for r in rows[tip:]), 'a law author address not ending .invalid'
+        return f'only the {tip} documentation commit(s) at the tip are by Lexifina; {len(authors)} distinct authors'
 
     # 6
     def readme(self):

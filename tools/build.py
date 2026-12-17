@@ -65,6 +65,25 @@ ZIPS = P_ZIPS + C_ZIPS
 MEMBER = re.compile(r'^cap_([0-9]+[A-Z]*)_en_([pc])/cap_\1_(\d{4})(\d{2})(\d{2})(\d{6})_en_\2\.xml$')
 UNDATED = re.compile(r'^cap_([0-9]+[A-Z]*)_en_([pc])/cap_\1_-+_en_\2\.xml$')
 
+# Each Cap. folder's name before 2026-12-17 (all at the top) and its path now (data/folders.json, STRUCTURE.md):
+# an Ordinance in ordinances/, subsidiary legislation (a letter after the number) in subsidiary-legislation/<Cap.>/.
+try:
+    FOLDERS = json.loads((Path(__file__).resolve().parent.parent / 'data' / 'folders.json').read_text(encoding='utf-8'))
+except (OSError, ValueError):
+    FOLDERS = {}
+
+
+def folder_of(act: dict) -> str:
+    """A Cap.'s folder: ordinances/cap-486, subsidiary-legislation/cap-486/cap-486a."""
+    slug = act['slug']
+    if slug in FOLDERS:
+        return FOLDERS[slug]
+    m = re.fullmatch(r'cap-(\d+)([a-z]*)', slug)
+    if not m:
+        return slug
+    return f'subsidiary-legislation/cap-{m.group(1)}/{slug}' if m.group(2) else f'ordinances/{slug}'
+
+
 
 def dataset_of(member: str) -> str:
     """The DATA.GOV.HK dataset a version file comes from: the current version (`_en_c`) or a past one (`_en_p`)."""
@@ -1189,7 +1208,7 @@ def write_history(fi: FastImport, built: list[dict]) -> tuple[list[dict], dict]:
         if c['kind'] == 'start':
             b = c['b']
             for key, u in sorted(b['versions'][0]['units'].items()):
-                ops.append((f'{b["act"]["slug"]}/{file_name(key)}', u['blob']))
+                ops.append((f'{folder_of(b["act"])}/{file_name(key)}', u['blob']))
             author, msg, trailers = start_message(b, day)
             touched.append((b, list(b['versions'][0]['units']), True))
             law = None
@@ -1199,7 +1218,7 @@ def write_history(fi: FastImport, built: list[dict]) -> tuple[list[dict], dict]:
             for b, ch, keys in c['parts']:
                 for k in keys:
                     u = ch['cur']['units'].get(k)
-                    ops.append((f'{b["act"]["slug"]}/{file_name(k)}', u['blob'] if u else None))
+                    ops.append((f'{folder_of(b["act"])}/{file_name(k)}', u['blob'] if u else None))
                 touched.append((b, keys, False))
         else:
             law = None
@@ -1208,12 +1227,12 @@ def write_history(fi: FastImport, built: list[dict]) -> tuple[list[dict], dict]:
                                      'unchanged': unchanged_message}[c['kind']](c, day)
             for k in keys:
                 u = ch['cur']['units'].get(k)
-                ops.append((f'{b["act"]["slug"]}/{file_name(k)}', u['blob'] if u else None))
+                ops.append((f'{folder_of(b["act"])}/{file_name(k)}', u['blob'] if u else None))
             touched.append((b, keys, False))
         for b, _k, _s in touched:
             key = (b['act']['slug'], day)
             if last[key] == idx and order_of[key]:
-                ops.append((f'{b["act"]["slug"]}/{ORDER_FILE}', order_of[key]))
+                ops.append((f'{folder_of(b["act"])}/{ORDER_FILE}', order_of[key]))
         message = '\n'.join(msg).rstrip('\n') + '\n\n' + '\n'.join(trailers) + '\n'
         parent = fi.commit(author, commit_date(day), message, ops, parent)
         for b, _k, _s in touched:
@@ -1345,7 +1364,7 @@ def write_tables(repo: Path, built: list[dict]):
         for k in last['units']:   # the order of the official text, as in order.txt
             u = last['units'][k]
             lines.append(f'| {u["label"]} | [{file_name(k)}]({file_name(k)}) | {counts.get(k, 0)} | {lastday.get(k, "")} |')
-        (repo / b['act']['slug'] / 'README.md').write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
+        (repo / folder_of(b['act']) / 'README.md').write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
 
 
 # ---------------------------------------------------------------- main

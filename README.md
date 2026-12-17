@@ -11,7 +11,7 @@ Part of [lexifina/global-law](https://github.com/lexifina/global-law), one git h
 
 **What is in it now:** every Cap. that the Department of Justice publishes in its bulk files, past and current versions: 3,088 Caps (838 ordinances and 2,250 items of subsidiary legislation), with 17,359 versions from 1 July 1997 to 6 December 2026, changed by 5,344 laws. 791 Caps are no longer in force (640 repealed, 82 omitted as expired, 35 not adopted as the laws of the HKSAR in 1997, and others); their last version says so, and `caps.csv` gives each Cap.'s status. [`caps.csv`](caps.csv) lists every Cap. with its versions; [`data/labelled.tsv`](data/labelled.tsv) lists every change not credited to a law by its own source note.
 
-Each Cap. is a folder with one file per section or schedule, plus `intro.md` (the long title), `order.txt` (the order of the official text) and a `README.md` listing its provisions and their changes (`cap-57/s-041AA.md` is section 41AA, Annual leave, of the Employment Ordinance, Cap. 57; its subsidiary legislation is in `cap-57a/`, `cap-57b/` and `cap-57c/`).
+Each Cap. is a folder with one file per section or schedule, plus `intro.md` (the long title), `order.txt` (the order of the official text) and a `README.md` listing its provisions and their changes; Ordinances are in `ordinances/` and subsidiary legislation in `subsidiary-legislation/<Cap.>/` (until 2026-12-17 at the top; see [`STRUCTURE.md`](STRUCTURE.md)) (`ordinances/cap-57/s-041AA.md` is section 41AA, Annual leave, of the Employment Ordinance, Cap. 57; its subsidiary legislation is in `subsidiary-legislation/cap-57/`: `cap-57a/`, `cap-57b/` and `cap-57c/`).
 
 The text is in English, as the Department of Justice publishes it; the Chinese equivalents of defined terms are kept as printed. The Chinese text is not part of this record.
 
@@ -19,9 +19,9 @@ The text is in English, as the Department of Justice publishes it; the Chinese e
 
 | Question | Command |
 | --- | --- |
-| Every change to section 41AA of the Employment Ordinance | `git log -p --word-diff -- cap-57/s-041AA.md` |
-| Which law wrote each line of section 41AA? | `git blame cap-57/s-041AA.md` |
-| Every change to the Ordinance, with the day each took effect and the law that made it | `git log --format="%h %(trailers:key=In-force,valueonly,separator=) %an" -- cap-57 ':!cap-57/README.md'` |
+| Every change to section 41AA of the Employment Ordinance | `git log -p --word-diff -- ordinances/cap-57/s-041AA.md cap-57/s-041AA.md` |
+| Which law wrote each line of section 41AA? | `git blame ordinances/cap-57/s-041AA.md` |
+| Every change to the Ordinance, with the day each took effect and the law that made it | `git log --format="%h %(trailers:key=In-force,valueonly,separator=) %an" -- ordinances/cap-57 cap-57 ':!*/README.md'` |
 | Section 41AA as it stood on 1 January 2015 | `python tools/hkhistory.py 2015-01-01 cap-57 41AA` |
 
 **Outside git**, we also host this record publicly, for free:
@@ -38,7 +38,7 @@ Both assistants read the record through the free Global law connector (MCP, `htt
 ```sh
 git clone --depth 1 https://github.com/lexifina/global-law && cd global-law
 python3 tools/countries.py add hong-kong/national/acts
-python3 tools/law.py show 2026-01-01 hong-kong/national/acts/cap-57/s-041AA.md
+python3 tools/law.py show 2026-01-01 hong-kong/national/acts/ordinances/cap-57/s-041AA.md
 ```
 
 Opened in Claude Code, Cursor, VS Code or Codex, the clone also starts a local MCP server with the same tools ([MCP.md](https://github.com/lexifina/global-law/blob/main/MCP.md)).

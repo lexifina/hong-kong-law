@@ -112,8 +112,11 @@ It ran with Python 3.12.10, lxml 6.1.3 and git version 2.46.0.windows.1 on Windo
 
 Everything below is done by `tools/build.py`, deterministically.
 
-- **Text.** Each Cap. is a folder named after its number in lower case (`cap-486/`, `cap-486a/`). Each section is one
-  file named after the official identifier: `s33` is `cap-486/s-033.md`, `s2A` is `cap-486/s-002A.md` (the sections of
+- **Text.** Each Cap. is a folder named after its number in lower case: an Ordinance in `ordinances/`
+  (`ordinances/cap-486/`), subsidiary legislation in `subsidiary-legislation/<the Cap. it is made under>/`
+  (`subsidiary-legislation/cap-486/cap-486a/`); until 2026-12-17 every folder was at the top. Each section is one
+  file named after the official identifier: `s33` is `ordinances/cap-486/s-033.md`, `s2A` is
+  `ordinances/cap-486/s-002A.md` (the sections of
   subsidiary legislation, its rules, regulations and paragraphs, have the same identifiers in the source and the same
   file names); each schedule is `sch-1.md` (`sch.md` for an unnumbered one); `intro.md` holds the long title or title,
   the commencement note and the enacting words; `outro.md` holds matter after the last section or schedule; any other

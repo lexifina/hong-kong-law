@@ -22,6 +22,12 @@ MODELS = ('an AI model wrote the first build (Cap. 383 and Cap. 486); an AI mode
           ' extended it to every Cap. in the bulk files')
 
 
+def _folder(act: dict) -> str:
+    """The Cap.'s folder (ordinances/ or subsidiary-legislation/<Cap.>/ since 2026-12-17), as build.py writes it."""
+    from build import folder_of
+    return folder_of(act)
+
+
 def record_to(built: list[dict], today: str) -> str:
     days = [v['in_force'] for b in built for v in b['versions'] if v['in_force'] <= today]
     return max(days)
@@ -59,7 +65,7 @@ def write_manifest(repo: Path, built: list[dict], today: str, undated: list[dict
                 'status'])
     for b in built:
         kind = 'subsidiary legislation' if not b['act']['cap'].isdigit() else 'ordinance'
-        w.writerow([b['label'], b['title'], b['act']['slug'] + '/', kind, ' '.join(z['name'] for z in b['zipinfo']), len(b['versions']),
+        w.writerow([b['label'], b['title'], _folder(b['act']) + '/', kind, ' '.join(z['name'] for z in b['zipinfo']), len(b['versions']),
                     b['versions'][0]['in_force'], b['versions'][-1]['in_force'], len(b['versions'][-1]['units']),
                     b.get('status', '')])
     (repo / 'caps.csv').write_text(buf.getvalue(), encoding='utf-8', newline='\n')
@@ -121,7 +127,7 @@ def write_corpus(repo: Path, built: list[dict], today: str):
         },
         'tool': 'tools/hkhistory.py',
         'citation': {
-            'file': '([a-z0-9-]+)/s-0*([0-9]+[A-Z]*)\\.md',
+            'file': '(?:ordinances/|subsidiary-legislation/cap-[0-9]+/)?([a-z0-9-]+)/s-0*([0-9]+[A-Z]*)\\.md',
             'cites': '([Ss]ection|s\\.) ?{n}([^0-9A-Za-z]|$)',
         },
         'checked_on': today,
@@ -288,8 +294,11 @@ It ran with {pyv}, lxml {lxmlv} and {gitv} on Windows 11. The build uses no netw
 
 Everything below is done by `tools/build.py`, deterministically.
 
-- **Text.** Each Cap. is a folder named after its number in lower case (`cap-486/`, `cap-486a/`). Each section is one
-  file named after the official identifier: `s33` is `cap-486/s-033.md`, `s2A` is `cap-486/s-002A.md` (the sections of
+- **Text.** Each Cap. is a folder named after its number in lower case: an Ordinance in `ordinances/`
+  (`ordinances/cap-486/`), subsidiary legislation in `subsidiary-legislation/<the Cap. it is made under>/`
+  (`subsidiary-legislation/cap-486/cap-486a/`); until 2026-12-17 every folder was at the top. Each section is one
+  file named after the official identifier: `s33` is `ordinances/cap-486/s-033.md`, `s2A` is
+  `ordinances/cap-486/s-002A.md` (the sections of
   subsidiary legislation, its rules, regulations and paragraphs, have the same identifiers in the source and the same
   file names); each schedule is `sch-1.md` (`sch.md` for an unnumbered one); `intro.md` holds the long title or title,
   the commencement note and the enacting words; `outro.md` holds matter after the last section or schedule; any other

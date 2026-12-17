@@ -3117,7 +3117,7 @@
   },
   "tool": "tools/hkhistory.py",
   "citation": {
-    "file": "([a-z0-9-]+)/s-0*([0-9]+[A-Z]*)\\.md",
+    "file": "(?:ordinances/|subsidiary-legislation/cap-[0-9]+/)?([a-z0-9-]+)/s-0*([0-9]+[A-Z]*)\\.md",
     "cites": "([Ss]ection|s\\.) ?{n}([^0-9A-Za-z]|$)"
   },
   "checked_on": "2026-12-12",

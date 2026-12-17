@@ -33,6 +33,14 @@ TOKEN = re.compile(r'\w+|[^\w\s]')
 INLINE = {'ref', 'term', 'i', 'b', 'u', 'bold', 'inline', 'span', 'shortTitle', 'a', 'fillIn', 'sup', 'sub', 'ins', 'del'}
 
 
+# Each Cap. folder's name before 2026-12-17 (all at the top) and its path now (ordinances/, subsidiary-legislation/;
+# data/folders.json, STRUCTURE.md); commits before the move hold the old paths.
+try:
+    MOVED = json.loads((Path(__file__).resolve().parent.parent / 'data' / 'folders.json').read_text(encoding='utf-8'))
+except (OSError, ValueError):
+    MOVED = {}
+
+
 def official_text(raw: bytes) -> str:
     """All the text of the Cap. as the XML has it: every text node under <main>. Inline elements join the words around
     them; every other element separates words."""
@@ -65,7 +73,7 @@ def letters(s: str) -> str:
 
 def order(path: str) -> tuple:
     """The order in which tools/hkhistory.py prints a Cap.'s files (the same function)."""
-    name = path.split('/', 1)[1][:-3]
+    name = path.rsplit('/', 1)[1][:-3]
     if name == 'intro':
         return (0, 0, '')
     m = re.fullmatch(r's-(\d+)([A-Za-z]*)', name)
@@ -79,8 +87,13 @@ def order(path: str) -> tuple:
 
 def files_at(repo: str, commit: str, slug: str) -> dict[str, str]:
     """The Cap.'s files at a commit, read with one ls-tree and one cat-file --batch (not one git show per file)."""
-    out = subprocess.run(['git', 'ls-tree', '-r', commit, f'{slug}/'], cwd=repo, capture_output=True,
-                         text=True, encoding='utf-8').stdout.split('\n')
+    # the folder now, or its top-level name in a commit before the 2026-12-17 layout move
+    for path in dict.fromkeys((MOVED.get(slug, slug), slug)):
+        out = subprocess.run(['git', 'ls-tree', '-r', commit, f'{path}/'], cwd=repo, capture_output=True,
+                             text=True, encoding='utf-8').stdout.split('\n')
+        if any(out):
+            slug = path
+            break
     blobs = []
     for line in out:
         if not line:
@@ -103,13 +116,27 @@ def files_at(repo: str, commit: str, slug: str) -> dict[str, str]:
 
 def commits_by_cap(repo: str) -> dict[str, list[tuple[str, str]]]:
     """For each Cap. folder, the commits that touch it, newest first, with their In-force days: one git log."""
-    out = subprocess.run(['git', 'log', '--format=\x1e%H\t%(trailers:key=In-force,valueonly,separator=)', '--name-only',
+    out = subprocess.run(['git', 'log', '--format=\x1e%H\t%(trailers:key=In-force,valueonly,separator=)\t'
+                          '%(trailers:key=Kind,valueonly,separator=)\t%s', '--name-only',
                           'main'], cwd=repo, capture_output=True, text=True, encoding='utf-8').stdout
     res: dict[str, list[tuple[str, str]]] = {}
+    back = {v: k for k, v in MOVED.items()}  # path now -> Cap. folder name (the top-level name before 2026-12-17)
     for rec in out.split('\x1e')[1:]:
         head, _, names = rec.partition('\n')
-        h, _, day = head.partition('\t')
-        for slug in sorted({n.split('/', 1)[0] for n in names.split('\n') if n.startswith('cap-')}):
+        h, day, kind, subject = (head.split('\t', 3) + ['', '', ''])[:4]
+        if kind.strip() == 'documentation' and subject.startswith('Layout: '):
+            continue  # the 2026-12-17 layout move: renames only, no version
+        slugs = set()
+        for n in names.split('\n'):
+            if n.startswith('cap-'):
+                slugs.add(n.split('/', 1)[0])
+            elif n.startswith(('ordinances/', 'subsidiary-legislation/')):
+                p = n.rsplit('/', 1)[0]
+                while p and p not in back:
+                    p = p.rpartition('/')[0]
+                if p:
+                    slugs.add(back[p])
+        for slug in sorted(slugs):
             res.setdefault(slug, []).append((h, day.strip()))
     return res
 
