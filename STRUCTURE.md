@@ -13,7 +13,8 @@ made under. The Basic Law has its own folder.
   Caps). `caps.csv` gives each Cap.'s kind (`ordinance` or `subsidiary legislation`) and folder.
 - `basic-law/`: the Basic Law of the Hong Kong Special Administrative Region.
 - `data/`: tables the tools read (`versions.json`, `labelled.tsv`, and `folders.json`, which maps each Cap. folder's
-  name before 2026-12-17 to its path now).
+  name before 2026-12-17 to its path now; `paths.json` holds the same map, with the rules for a new Cap.'s folder, in
+  the form the shared publisher reads).
 - `tools/`: the build, check and reading scripts (`hkhistory.py` reads a Cap. on a given day).
 - `vulnerabilities/` and `visualisations/`: each holds only a `README.md`.
 
